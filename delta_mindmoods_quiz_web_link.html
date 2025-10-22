@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Delta Mindmoods – Encontra o teu café ideal</title>
+  <meta name="description" content="Questionário rápido para descobrir a tua combinação ideal de café + adaptogénios da Delta Mindmoods." />
+  <meta property="og:title" content="Delta Mindmoods – Encontra o teu café ideal" />
+  <meta property="og:description" content="Responde a 7 perguntas e recebe uma recomendação personalizada (café + adaptogénios)." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://images.unsplash.com/photo-1509042239860-f550ce710b93?q=80&w=1200&auto=format&fit=crop" />
+  <meta property="og:url" content="" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .option:focus { outline: 2px solid #111827; outline-offset: 2px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-900">
+  <header class="max-w-3xl mx-auto px-5 pt-10 pb-6 text-center">
+    <div class="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-stone-900 text-white text-sm font-medium shadow">
+      <span>☕ Delta Mindmoods</span>
+      <span class="opacity-75">Questionário</span>
+    </div>
+    <h1 class="mt-6 text-3xl sm:text-4xl font-bold tracking-tight">Encontra o teu <span class="text-stone-700">café ideal</span></h1>
+    <p class="mt-3 text-stone-600">Responde a poucas perguntas e descobre a tua combinação personalizada de <strong>café + adaptogénios</strong> — focado no teu estado físico e emocional.</p>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-5 pb-24">
+    <!-- Progress -->
+    <div id="progress" class="w-full bg-stone-200 h-2 rounded overflow-hidden mb-6">
+      <div id="bar" class="h-2 bg-stone-900 w-0 transition-all"></div>
+    </div>
+
+    <!-- Quiz Container -->
+    <section id="quiz" class="space-y-6">
+      <!-- Questions injected by JS -->
+    </section>
+
+    <!-- Actions -->
+    <div class="mt-8 flex items-center justify-between">
+      <button id="prevBtn" class="px-4 py-2 rounded-xl bg-stone-200 text-stone-800 font-medium disabled:opacity-40" disabled>Anterior</button>
+      <button id="nextBtn" class="px-5 py-2.5 rounded-xl bg-stone-900 text-white font-semibold">Seguinte</button>
+    </div>
+
+    <!-- Result -->
+    <section id="result" class="hidden mt-10">
+      <div class="p-6 sm:p-8 rounded-3xl bg-white shadow-lg ring-1 ring-stone-200">
+        <div class="text-sm uppercase tracking-wider text-stone-500 mb-2">A tua recomendação</div>
+        <h2 id="resultTitle" class="text-2xl font-bold">—</h2>
+        <p id="resultSubtitle" class="mt-2 text-stone-700">—</p>
+        <div class="mt-5 grid sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-2xl bg-stone-50 ring-1 ring-stone-200">
+            <h3 class="font-semibold">Cápsula de Café</h3>
+            <p class="text-stone-700 mt-1"><strong>Delta Mindmoods Blend</strong> — <span id="caffeineMode">Regular</span></p>
+          </div>
+          <div class="p-4 rounded-2xl bg-stone-50 ring-1 ring-stone-200">
+            <h3 class="font-semibold">Cápsula Adaptogénica</h3>
+            <p id="adaptogens" class="text-stone-700 mt-1">—</p>
+          </div>
+        </div>
+        <div class="mt-5 text-stone-700" id="effectText">—</div>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button id="restartBtn" class="px-4 py-2 rounded-xl bg-stone-900 text-white font-semibold">Refazer questionário</button>
+          <a id="shareBtn" href="#" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-stone-200 text-stone-900 font-medium">Partilhar</a>
+        </div>
+        <p class="mt-4 text-xs text-stone-500">Nota: Recomendações informativas; não substituem aconselhamento médico. Evita o consumo em caso de sensibilidade aos ingredientes indicados.</p>
+      </div>
+
+      <!-- Secondary suggestion -->
+      <div id="secondary" class="hidden mt-6 p-5 rounded-3xl bg-white shadow ring-1 ring-stone-200">
+        <div class="text-sm uppercase tracking-wider text-stone-500 mb-1">Sugestão para mais tarde</div>
+        <div id="secondaryText" class="text-stone-700">—</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="text-center text-xs text-stone-500 pb-10">
+    © <span id="year"></span> Delta Mindmoods — protótipo de questionário interativo.
+  </footer>
+
+  <script>
+    // --- Data Model ----------------------------------------------------------
+    const BLENDS = {
+      FocusFlow: {
+        title: 'Focus Flow',
+        adaptogens: 'Rhodiola Rosea + L-Theanine',
+        effect: 'Foco calmo, concentração e clareza mental.',
+      },
+      CalmCloud: {
+        title: 'Calm Cloud',
+        adaptogens: 'Ashwagandha + L-Theanine',
+        effect: 'Relaxamento e alívio do stress/ansiedade.',
+      },
+      EnergySpark: {
+        title: 'Energy Spark',
+        adaptogens: 'Ginseng + Extrato de Guaraná',
+        effect: 'Energia limpa, motivação e alerta.',
+      },
+      CreativePulse: {
+        title: 'Creative Pulse',
+        adaptogens: 'Cogumelo Lion’s Mane + Ginkgo Biloba',
+        effect: 'Criatividade, fluxo mental e novas ideias.',
+      },
+      DeepDream: {
+        title: 'Deep Dream',
+        adaptogens: 'Reishi + Camomila',
+        effect: 'Relaxamento profundo e sono reparador.',
+      },
+      MoodRise: {
+        title: 'Mood Rise',
+        adaptogens: 'Raiz de Maca + Rhodiola',
+        effect: 'Ânimo elevado, positividade e combate à fadiga.',
+      },
+      BalanceBoost: {
+        title: 'Balance Boost',
+        adaptogens: 'Ashwagandha + Ginseng',
+        effect: 'Energia equilibrada, estabilidade emocional e resiliência.',
+      },
+      IntelligenceBoost: {
+        title: 'Intelligence Boost',
+        adaptogens: 'Lion’s Mane + Bacopa Monnieri + Ginkgo Biloba',
+        effect: 'Memória, aprendizagem e foco sustentado.',
+      },
+      HangoverHelper: {
+        title: 'Hangover Helper',
+        adaptogens: 'Cardo Mariano + Gengibre + Rhodiola',
+        effect: 'Suporte hepático, redução de náusea e clareza mental.',
+      },
+      ImmunoGuard: {
+        title: 'Immuno Guard',
+        adaptogens: 'Tanaceto + Gengibre + Manjericão Sagrado (Tulsi)',
+        effect: 'Alívio de dor de cabeça, suporte imunitário e anti-inflamatório.',
+      },
+    };
+
+    const QUESTIONS = [
+      {
+        id: 'feel',
+        title: 'Como te sentes agora?',
+        options: [
+          { id: 'tired', label: 'Cansado(a) / pouca energia' },
+          { id: 'stressed', label: 'Stressado(a) / ansioso(a)' },
+          { id: 'calm', label: 'Calmo(a) e equilibrado(a)' },
+          { id: 'motivated', label: 'Motivado(a) e pronto(a) para agir' },
+          { id: 'unfocused', label: 'Sem foco / nevoeiro mental' },
+          { id: 'creative', label: 'Criativo(a) e curioso(a)' },
+        ],
+      },
+      {
+        id: 'goal',
+        title: 'Qual é o teu objetivo principal para hoje?',
+        options: [
+          { id: 'energy', label: 'Ganhar energia' },
+          { id: 'focus', label: 'Focar e concentrar' },
+          { id: 'relax', label: 'Relaxar e descontrair' },
+          { id: 'creative', label: 'Ser mais criativo(a)' },
+          { id: 'sleep', label: 'Dormir e recuperar' },
+          { id: 'mood', label: 'Melhorar o humor' },
+          { id: 'balance', label: 'Manter equilíbrio num dia corrido' },
+          { id: 'recover', label: 'Recuperar do dia/noite anterior' },
+        ],
+      },
+      {
+        id: 'time',
+        title: 'Quando costumas beber café?',
+        options: [
+          { id: 'morning', label: 'Manhã' },
+          { id: 'midday', label: 'Meio do dia' },
+          { id: 'afternoon', label: 'Tarde' },
+          { id: 'evening', label: 'Noite' },
+        ],
+      },
+      {
+        id: 'caffeine',
+        title: 'Qual é a tua sensibilidade à cafeína?',
+        options: [
+          { id: 'love', label: 'Adoro — preciso do “boost”' },
+          { id: 'moderate', label: 'Gosto, mas prefiro moderado' },
+          { id: 'sensitive', label: 'Sou sensível — decaf/baixo teor' },
+        ],
+      },
+      {
+        id: 'sleep',
+        title: 'Como dormiste na última noite?',
+        options: [
+          { id: 'great', label: 'Muito bem' },
+          { id: 'ok', label: 'Razoável' },
+          { id: 'poor', label: 'Mal — estou cansado(a)' },
+        ],
+      },
+      {
+        id: 'vibe',
+        title: 'Qual é a vibração ideal para as próximas horas?',
+        options: [
+          { id: 'calm', label: 'Calmo & centrado' },
+          { id: 'energized', label: 'Energizado & motivado' },
+          { id: 'creative', label: 'Criativo & livre' },
+          { id: 'focused', label: 'Focado & produtivo' },
+          { id: 'relaxed', label: 'Relaxado & sereno' },
+          { id: 'uplifted', label: 'Leve & positivo' },
+        ],
+      },
+      {
+        id: 'context',
+        title: 'O que vais fazer a seguir?',
+        options: [
+          { id: 'work', label: 'Trabalhar/Estudar' },
+          { id: 'exercise', label: 'Treino/Atividade física' },
+          { id: 'social', label: 'Socializar' },
+          { id: 'winddown', label: 'Descansar/Desligar' },
+        ],
+      },
+    ];
+
+    // --- State --------------------------------------------------------------
+    const state = {
+      step: 0,
+      answers: {},
+      scores: {},
+    };
+
+    // --- DOM ----------------------------------------------------------------
+    const quizEl = document.getElementById('quiz');
+    const resultEl = document.getElementById('result');
+    const secondaryEl = document.getElementById('secondary');
+    const resultTitle = document.getElementById('resultTitle');
+    const resultSubtitle = document.getElementById('resultSubtitle');
+    const caffeineMode = document.getElementById('caffeineMode');
+    const adaptogens = document.getElementById('adaptogens');
+    const effectText = document.getElementById('effectText');
+    const shareBtn = document.getElementById('shareBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const bar = document.getElementById('bar');
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // --- Render -------------------------------------------------------------
+    function renderStep() {
+      const total = QUESTIONS.length;
+      const q = QUESTIONS[state.step];
+      bar.style.width = ((state.step) / total * 100) + '%';
+
+      quizEl.innerHTML = `
+        <div class="p-6 sm:p-8 rounded-3xl bg-white shadow-lg ring-1 ring-stone-200">
+          <div class="text-sm text-stone-500 mb-2">Pergunta ${state.step + 1} de ${total}</div>
+          <h2 class="text-xl sm:text-2xl font-bold">${q.title}</h2>
+          <div class="mt-5 grid sm:grid-cols-2 gap-3" role="listbox">
+            ${q.options.map(opt => `
+              <button class="option flex items-center gap-3 px-4 py-3 rounded-2xl border border-stone-200 hover:border-stone-900 hover:shadow font-medium text-left ${state.answers[q.id] === opt.id ? 'bg-stone-900 text-white border-stone-900' : 'bg-white'}" data-q="${q.id}" data-val="${opt.id}">
+                <span>${opt.label}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      prevBtn.disabled = state.step === 0;
+      nextBtn.textContent = state.step === total - 1 ? 'Ver resultado' : 'Seguinte';
+
+      // attach handlers
+      quizEl.querySelectorAll('.option').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-q');
+          const val = e.currentTarget.getAttribute('data-val');
+          state.answers[id] = val;
+          renderStep();
+        });
+      });
+    }
+
+    function computeScores(a) {
+      // initialize
+      const s = {
+        FocusFlow: 0,
+        CalmCloud: 0,
+        EnergySpark: 0,
+        CreativePulse: 0,
+        DeepDream: 0,
+        MoodRise: 0,
+        BalanceBoost: 0,
+        IntelligenceBoost: 0,
+        HangoverHelper: 0,
+        ImmunoGuard: 0,
+      };
+
+      // Q1 feel
+      if (a.feel === 'tired') { s.EnergySpark += 2; s.FocusFlow += 1; s.MoodRise += 1; }
+      if (a.feel === 'stressed') { s.CalmCloud += 2; s.BalanceBoost += 1; }
+      if (a.feel === 'calm') { s.BalanceBoost += 1; s.FocusFlow += 1; }
+      if (a.feel === 'motivated') { s.EnergySpark += 1; s.FocusFlow += 1; }
+      if (a.feel === 'unfocused') { s.FocusFlow += 2; s.IntelligenceBoost += 1; }
+      if (a.feel === 'creative') { s.CreativePulse += 2; }
+
+      // Q2 goal
+      const goalMap = {
+        energy: 'EnergySpark',
+        focus: 'FocusFlow',
+        relax: 'CalmCloud',
+        creative: 'CreativePulse',
+        sleep: 'DeepDream',
+        mood: 'MoodRise',
+        balance: 'BalanceBoost',
+        recover: 'HangoverHelper',
+      };
+      if (a.goal && goalMap[a.goal]) s[goalMap[a.goal]] += 3;
+
+      // Q3 time of day
+      if (a.time === 'evening') { s.DeepDream += 2; s.CalmCloud += 1; }
+      if (a.time === 'afternoon') { s.CalmCloud += 1; s.FocusFlow += 1; }
+      if (a.time === 'morning') { s.EnergySpark += 1; s.FocusFlow += 1; }
+
+      // Q4 caffeine sensitivity (impacts mode, not just blend)
+      let caffeineMode = 'Regular';
+      if (a.caffeine === 'moderate') caffeineMode = 'Moderado';
+      if (a.caffeine === 'sensitive') caffeineMode = 'Descafeinado';
+
+      // Q5 sleep quality
+      if (a.sleep === 'poor') { s.EnergySpark += 2; s.FocusFlow += 1; }
+      if (a.sleep === 'ok') { s.FocusFlow += 1; }
+
+      // Q6 vibe
+      const vibeMap = {
+        calm: 'CalmCloud',
+        energized: 'EnergySpark',
+        creative: 'CreativePulse',
+        focused: 'FocusFlow',
+        relaxed: 'DeepDream',
+        uplifted: 'MoodRise',
+      };
+      if (a.vibe && vibeMap[a.vibe]) s[vibeMap[a.vibe]] += 2;
+
+      // Q7 context
+      if (a.context === 'work') { s.FocusFlow += 2; s.IntelligenceBoost += 1; }
+      if (a.context === 'exercise') { s.EnergySpark += 2; }
+      if (a.context === 'social') { s.MoodRise += 2; }
+      if (a.context === 'winddown') { s.DeepDream += 2; s.CalmCloud += 1; }
+
+      // Special cases
+      if (a.goal === 'focus' && a.feel === 'unfocused') s.IntelligenceBoost += 1;
+      if (a.goal === 'recover') s.ImmunoGuard += 0; // keep Hangover primary
+
+      return { scores: s, caffeineMode };
+    }
+
+    function pickTopTwo(scores) {
+      const entries = Object.entries(scores).sort((a,b) => b[1]-a[1]);
+      const [top, second] = entries;
+      return { top: top[0], second: second && second[1] > 0 ? second[0] : null };
+    }
+
+    function renderResult() {
+      const { scores, caffeineMode: cm } = computeScores(state.answers);
+      state.scores = scores;
+      const { top, second } = pickTopTwo(scores);
+      const primary = BLENDS[top];
+
+      // Progress bar full
+      bar.style.width = '100%';
+
+      // Fill result
+      resultTitle.textContent = primary.title;
+      resultSubtitle.textContent = 'A tua combinação ideal de hoje';
+      caffeineMode.textContent = cm;
+      adaptogens.textContent = primary.adaptogens;
+      effectText.textContent = primary.effect;
+
+      // Share link (Facebook/Twitter copy)
+      const pageUrl = window.location.href.split('#')[0];
+      const shareText = encodeURIComponent(`O meu Mindmood de hoje é ${primary.title} ☕✨`);
+      shareBtn.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}&quote=${shareText}`;
+
+      // Secondary
+      if (second) {
+        const sec = BLENDS[second];
+        secondaryEl.classList.remove('hidden');
+        document.getElementById('secondaryText').innerHTML = `Depois, experimenta <strong>${sec.title}</strong> — ${sec.effect}`;
+      } else {
+        secondaryEl.classList.add('hidden');
+      }
+
+      // Toggle views
+      document.getElementById('quiz').classList.add('hidden');
+      document.getElementById('result').classList.remove('hidden');
+    }
+
+    // --- Navigation ---------------------------------------------------------
+    prevBtn.addEventListener('click', () => {
+      if (state.step > 0) { state.step--; renderStep(); }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      // require answer
+      const q = QUESTIONS[state.step];
+      if (!state.answers[q.id]) {
+        alert('Escolhe uma opção para continuar.');
+        return;
+      }
+      if (state.step < QUESTIONS.length - 1) {
+        state.step++;
+        renderStep();
+      } else {
+        renderResult();
+      }
+    });
+
+    restartBtn.addEventListener('click', () => {
+      state.step = 0; state.answers = {}; state.scores = {};
+      document.getElementById('result').classList.add('hidden');
+      document.getElementById('quiz').classList.remove('hidden');
+      renderStep();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // --- Init ---------------------------------------------------------------
+    renderStep();
+  </script>
+</body>
+</html>
